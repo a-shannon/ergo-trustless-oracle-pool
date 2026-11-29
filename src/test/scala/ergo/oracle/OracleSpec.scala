@@ -259,7 +259,7 @@ class OracleSpec extends AnyFlatSpec with Matchers {
         carryErg, tree, deadline.toInt, Colls.fromItems(tok(AssertionNft)),
         pendingBox.additionalRegisters.toMap.updated(R5, LongArrayConstant(Array(2L, deadline, bondErg)))
       )
-      val asserterRefund = new ErgoBoxCandidate(bondErg, asserterTree, deadline.toInt)
+      val asserterRefund = new ErgoBoxCandidate(bondErg, asserterTree, deadline.toInt, Colls.emptyColl, Map(R4 -> ByteArrayConstant(pendingBox.id)))
       val (okFin, costFin) = verifyTx(IndexedSeq(pendingBox), IndexedSeq(finalTrueCand, asserterRefund), deadline.toInt).get
       okFin shouldBe true
       println(f"[Assertion Uncontested Finalize]   ErgoTree=${bytes.length}%4d B | BlockCost=$costFin%4d (${costFin / 10000.0}%.2f%%, 0 sigs!)")
@@ -291,7 +291,7 @@ class OracleSpec extends AnyFlatSpec with Matchers {
         carryErg, tree, h0 + 200, Colls.fromItems(tok(AssertionNft)),
         disputedBox.additionalRegisters.toMap.updated(R5, LongArrayConstant(Array(3L, deadline, bondErg)))
       )
-      val disputerWins20 = new ErgoBoxCandidate(2L * bondErg, disputerTree, h0 + 200)
+      val disputerWins20 = new ErgoBoxCandidate(2L * bondErg, disputerTree, h0 + 200, Colls.emptyColl, Map(R4 -> ByteArrayConstant(disputedBox.id)))
       val arbExt         = ContextExtension(Map(1.toByte -> LongConstant(3L))) // verdict = 3 (ResolvedFalse)
 
       val (okArb, costArb) = verifyTx(

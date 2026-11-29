@@ -14,13 +14,13 @@ Basic oracle pools reward reporters for posting data, but often impose zero on-c
 
 ## Three Plain-Purpose Contracts
 
-| Contract | Plain Role | ErgoTree Size | Measured Sigma v6 Block Cost |
+| Contract | Plain Role | ErgoTree / Worst `ErgoBox` | Measured Sigma v6 Block Cost |
 | :--- | :--- | ---: | ---: |
-| **`SlashingMedianOracle`** | Singleton pool box (`poolNftId`) consuming `k` independent `StakedReporterBox` inputs (odd quorum `k >= minQuorum`, pairwise distinct reporter keys). Verifies the exact median in O(k), rewards every honest reporter within `±slashToleranceBps`, and slashes any outlier by `slashPenalty` (routing slashed ERG straight to honest reporters!). | **1,018 B** | **2,217** (`0.22%` of 1M) combined across 1 pool + 5 reporter boxes! |
-| **`StakedReporterBox`** | Individual reporter stake & price box (`reporterTokenId`). Reporters update prices unilaterally via `proveDlog(reporterPk)` (zero contention between reporters!) and settle atomically when co-spent with the authenticated `SlashingMedianOracle` at `INPUTS(0)`. | **210 B** | **507** (`0.05%` of 1M) unilateral price update |
-| **`OptimisticAssertionVault`** | UMA-style bonded truth machine (`assertionNftId`) for arbitrary 32-byte `claimHash` assertions (prediction markets, parametric insurance, bridge disputes). Uncontested claims finalize `ResolvedTrue` after `livenessDeadline` and refund the asserter's bond; challenged claims escalate to 2-of-3 arbitration where the honest party wins **both bonds (2×)**. | **611 B** | **284** (`0.03%`, 0 sigs) Uncontested finalize<br>**296** (`0.03%`) Bonded dispute<br>**1,502** (`0.15%`) 2-of-3 ruling + 2× bond payout |
+| **`SlashingMedianOracle`** | Singleton pool box (`poolNftId`) consuming `k` independent `StakedReporterBox` inputs (odd quorum `k >= minQuorum`, pairwise distinct non-identity reporter keys). Verifies the exact median in O(k), computes slash/reward accounting in `BigInt`, enforces two-sided bounds, and restricts permissionless rent refresh strictly to solo `INPUTS.size == 1 && OUTPUTS.size <= 2` (`creationInfo._1 > SELF.creationInfo._1`) — closing Gate 7 cross-contract co-spend hijacks! | **1,284 B / 1,409 B** | **3,753** (`0.38%` of 1M) combined across 1 pool + 5 reporter boxes! |
+| **`StakedReporterBox`** | Individual reporter stake & price box (`reporterTokenId`). Reporters update prices unilaterally via non-identity `proveDlog(reporterPk)` (validating `R4` bounds) and settle atomically ONLY when co-spent with `SlashingMedianOracle` at `INPUTS(0)` that strictly advances `epochId` by `+1` in `OUTPUTS(0)`. | **412 B / 551 B** | **645** (`0.06%` of 1M) unilateral price update |
+| **`OptimisticAssertionVault`** | UMA-style bonded truth machine (`assertionNftId`) for arbitrary 32-byte `claimHash` assertions. Enforces `R4 == SELF.id` anti-double-satisfaction receipt binding on all bond payouts, pairwise-distinct non-identity 2-of-3 arbitrators, bounded `bondErg`, and application-level rent freshness. | **877 B / 1,181 B** | **753** (`0.08%`, 0 sigs) Uncontested finalize<br>**767** (`0.08%`) Bonded dispute<br>**1,999** (`0.20%`) 2-of-3 ruling + 2× bond payout |
 
-> **Reference Node Parity:** All **3/3** contracts are verified **100% byte-for-byte identical** against the official Ergo v6 reference node (`ergo-6.0.3.jar` `/script/p2sAddress` `treeVersion = 3` and `/script/addressToTree`).
+> **Verification:** All **3/3** contracts pass **`5/5`** `sigma-state 6.0.3` suites (`0 ERROR` on `ErgoTreeAstAnalyzer`, worst-case `ErgoBox <= 4,096 B`) and support `sbt "run node-parity <url>"` against an Ergo v6 node.
 
 ---
 

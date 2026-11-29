@@ -11,16 +11,17 @@ val medianOk = hasExact && (belowCnt <= k / 2) && (aboveCnt <= k / 2)
 ```
 For any odd `k`, this predicate holds **if and only if** `proposedMed` equals the unique exact middle element of the sorted price list—even when multiple reporters submit identical prices!
 
-### Sybil & Mercy-Bypass Defenses
-1. **Pairwise Distinct Reporter Keys:** `pks.forall(pk => pks.filter(_ == pk).size == 1)` prevents one compromised reporter holding two boxes from stuffing the quorum.
-2. **Exact Outlier Slashing (`==` not `>=`):** Honest reporters enforce `outB.value >= inB.value + baseRew + slashShare`, whereas outliers enforce `outB.value == inB.value - slashPen`. An aggregator cannot grant "mercy" by leaving a malicious outlier unslashed.
-3. **Integer Remainder Conservation:** `slashRem = totalSlash - slashShare * honestCnt` stays cleanly in the pool treasury (`expectedPoolVal = SELF.value - honestCnt * baseRew + slashRem`).
+### Sybil, Mercy-Bypass & Cross-Contract Co-Spend Defenses
+1. **Pairwise Distinct Non-Identity Reporter Keys:** `pks.forall(pk => pks.filter(_ == pk).size == 1)` plus `pk != groupGenerator.exp(0.toBigInt)` prevents Sybil double-submission and trivial identity-point spends.
+2. **Exact Outlier Slashing (`==` not `>=`) in `BigInt`:** Honest reporters enforce `outB.value.toBigInt >= inB.value.toBigInt + baseRew + slashShare`, whereas outliers enforce `outB.value.toBigInt == inB.value.toBigInt - slashPen`, with two-sided parameter bounds (`tolBps ∈ [0, 10000]`, `slashPen >= 0`, `baseRew >= 0`).
+3. **Solo Storage-Rent Refresh & Epoch-Increment Defense-in-Depth (Gate 7 & Gate 3):** `SlashingMedianOracle` restricts its permissionless rent-refresh branch strictly to **`INPUTS.size == 1 && OUTPUTS.size <= 2`** with `succ.creationInfo._1 > SELF.creationInfo._1` and `HEIGHT - 5 <= succ.creationInfo._1 <= HEIGHT`, while `StakedReporterBox` independently verifies `OUTPUTS(0).R4(1) == INPUTS(0).R4(1) + 1L` — preventing any 0-signature co-spend hijack against `StakedReporterBox` or external `INPUTS.exists(poolNftId)` lock boxes.
+4. **Integer Remainder Conservation:** `slashRemBig = totalSlashBig - slashShareBig * honestCnt` stays cleanly in the pool treasury (`expectedPoolValBig = SELF.value - honestCnt * baseRew + slashRemBig`).
 
 ---
 
-## 2. UMA-Style Optimistic Truth Machine (`OptimisticAssertionVault`)
+## 2. UMA-Style Optimistic Truth Machine (`OptimisticAssertionVault`, `877 B` ErgoTree · `1,181 B` worst `ErgoBox`)
 
-State machine over `R5(0) = status`:
+State machine over `R5(0) = status` (with `INPUTS(0).id == SELF.id`, `R4 == SELF.id` anti-double-satisfaction receipt binding on all bond payouts, pairwise-distinct non-identity 2-of-3 arbitrators, and bounded `bondErg ∈ [minBoxErg, 4e16]`):
 ```text
   [0: Pending] ──(HEIGHT >= deadline, 0 sigs)──────────────► [2: ResolvedTrue]  (+bond -> Asserter)
        │

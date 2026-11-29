@@ -50,7 +50,7 @@
   <div class="wrap">
     <div class="badges">
       <span class="badge">Skin-in-the-Game Slashing Oracle</span>
-      <span class="badge green">3 / 3 Byte-for-Byte on ergo-6.0.3.jar</span>
+      <span class="badge green">3 / 3 Hardened on sigma-state 6.0.3 (0 AST Errors)</span>
       <span class="badge">UMA-Style Optimistic Truth Machine</span>
     </div>
     <h1>Ergo Trustless Oracle Lab — Slashing Median &amp; Bonded Truth Machine</h1>
@@ -58,10 +58,10 @@
       Edit the 5 staked reporters' prices to test automatic outlier slashing (<code>±5%</code> tolerance, <code>-1.00 ERG</code> penalty redistributed straight to honest reporters), and walk through an Optimistic Assertion lifecycle!
     </p>
     <div class="metrics">
-      <div class="metric"><div class="k">5-Reporter Slashing Epoch</div><div class="v">2,217 cost</div><div class="s">0.22% of 1M across all 6 boxes</div></div>
-      <div class="metric"><div class="k">Unilateral Price Update</div><div class="v">507 cost</div><div class="s">210 B tree · zero contention</div></div>
-      <div class="metric"><div class="k">Optimistic Finalize</div><div class="v">284 cost</div><div class="s">611 B tree · 0 sigs uncontested</div></div>
-      <div class="metric"><div class="k">2-of-3 Dispute Ruling</div><div class="v">1,502 cost</div><div class="s">Winner sweeps 2× bond (20 ERG)</div></div>
+      <div class="metric"><div class="k">5-Reporter Slashing Epoch</div><div class="v">3,753 cost</div><div class="s">0.38% of 1M across all 6 boxes (1,284 B)</div></div>
+      <div class="metric"><div class="k">Unilateral Price Update</div><div class="v">645 cost</div><div class="s">412 B tree · epoch-locked Gate 7 guard</div></div>
+      <div class="metric"><div class="k">Optimistic Finalize</div><div class="v">753 cost</div><div class="s">877 B tree · 0 sigs + R4==SELF.id bound</div></div>
+      <div class="metric"><div class="k">2-of-3 Dispute Ruling</div><div class="v">1,999 cost</div><div class="s">Distinct non-identity arbs · 2× bond</div></div>
     </div>
   </div>
 </header>
@@ -149,15 +149,15 @@ function umaAction(act) {
   if (act === 'finalize') {
     if (umaStatus !== 0) return;
     umaStatus = 2;
-    document.getElementById('uma-badge').innerHTML = `<span class="pill pass">STATUS 2: RESOLVED TRUE (UNCONTESTED) · BlockCost = 284 (0 sigs!)</span>`;
+    document.getElementById('uma-badge').innerHTML = `<span class="pill pass">STATUS 2: RESOLVED TRUE (UNCONTESTED) · BlockCost = 753 (0 sigs!)</span>`;
     document.getElementById('uma-log').textContent =
-      'HEIGHT >= livenessDeadline with zero disputes!\n  OUTPUTS(0): Vault persists permanently with status=2 (ResolvedTrue) for dataInputs(0) readers\n  OUTPUTS(1): 10.000 ERG bond refunded directly to Asserter!';
+      'HEIGHT >= livenessDeadline with zero disputes!\n  OUTPUTS(0): Vault persists permanently with status=2 (ResolvedTrue) for dataInputs(0) readers\n  OUTPUTS(1): 10.000 ERG bond refunded directly to Asserter (R4 == SELF.id)!';
   } else if (act === 'dispute') {
     if (umaStatus !== 0) return;
     umaStatus = 1;
     document.getElementById('uma-badge').innerHTML = `<span class="pill fail">STATUS 1: DISPUTED · 20.001 ERG At Stake · Awaiting 2-of-3 Arbitrators</span>`;
     document.getElementById('uma-log').textContent =
-      'Challenger posted +10.000 ERG counter-bond before deadline (BlockCost = 296)!\nNow click one of the 2-of-3 Arbitrator Ruling buttons to slash the liar!';
+      'Challenger posted +10.000 ERG counter-bond before deadline (BlockCost = 767)!\nNow click one of the 2-of-3 Arbitrator Ruling buttons to slash the liar!';
   } else if (act === 'ruleTrue' || act === 'ruleFalse') {
     if (umaStatus !== 1) {
       document.getElementById('uma-log').textContent = 'First trigger Path B (Dispute) so status == 1 (Disputed)!';
@@ -165,7 +165,7 @@ function umaAction(act) {
     }
     const isT = act === 'ruleTrue';
     umaStatus = isT ? 2 : 3;
-    document.getElementById('uma-badge').innerHTML = `<span class="pill ${isT ? 'pass' : 'fail'}">STATUS ${umaStatus}: RESOLVED ${isT ? 'TRUE' : 'FALSE'} · 2-of-3 Ruling · BlockCost = 1,502</span>`;
+    document.getElementById('uma-badge').innerHTML = `<span class="pill ${isT ? 'pass' : 'fail'}">STATUS ${umaStatus}: RESOLVED ${isT ? 'TRUE' : 'FALSE'} · 2-of-3 Ruling · BlockCost = 1,999</span>`;
     document.getElementById('uma-log').textContent =
       `atLeast(2, arbitrators.map(proveDlog)) verified!\n` +
       `  OUTPUTS(0): Vault locked forever at status=${umaStatus} (readable by all DeFi via dataInputs(0))\n` +
